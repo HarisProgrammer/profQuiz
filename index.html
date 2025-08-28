@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Professional Practices Quiz</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #11998e, #38ef7d);
+      color: #fff; margin: 0; padding: 0;
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    }
+    .container {
+      width: 90%; max-width: 900px;
+      background: linear-gradient(135deg, rgba(17, 153, 142, 0.85), rgba(56, 239, 125, 0.85));
+      padding: 28px; border-radius: 14px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.9);
+      text-align: center;
+    }
+    h1{ color:#fff; margin-top:0 }
+    input, button {
+      padding: 12px; margin: 8px; border-radius: 8px; border: none; font-size: 16px;
+    }
+    input { width: 80%; max-width: 520px; }
+    button {
+      background:#fff; color:#333; cursor:pointer; font-weight:bold; transition:.25s;
+    }
+    button:hover { background:#ffaa00; transform: translateY(-1px) scale(1.02); }
+    .question {
+      margin: 16px 0; text-align: left; font-size: 18px;
+      background: rgba(255,255,255,0.08); padding: 14px; border-radius: 10px;
+    }
+    label { display:block; margin:6px 0; cursor:pointer; }
+    .result {
+      font-size: 20px; font-weight: 700; margin-top: 18px;
+      padding: 14px; background:#222; border-radius:10px;
+    }
+    .muted { opacity: .85; font-size: 14px; margin-top: 6px; }
+
+    /* Timer style */
+    #timer {
+      font-size: 22px;
+      font-weight: bold;
+      color: #ff4444;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Professional Practices Quiz</h1>
+    <hr>
+
+    <div id="student-form">
+      <input type="text" id="name" placeholder="Your Name" required><br><br>
+      <input type="text" id="roll" placeholder="Enter your Roll Number" required><br><br>
+      <input type="text" id="semester" placeholder="Enter your Semester" required><br><br>
+      <button id="startBtn" onclick="startQuiz()">Start Quiz</button>
+       <hr>
+      <div class="muted" style="font-size:25px;color:red;font-weight: bold;">Note: ek hi roll + semester par sirf ek dafa attempt allow hai.</div>
+    </div>
+     <hr>
+
+    <form id="quizForm" style="display:none;" onsubmit="return submitQuiz(event)">
+      <div id="timer">Time Left: 15:00</div>
+      <div id="quiz"></div>
+      <button id="submitBtn" type="submit">Submit Quiz</button>
+    </form>
+
+    <div id="result" class="result" style="display:none;"></div>
+  </div>
+
+  <script>
+    // ✅ Apps Script Web App URL
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbykaSUgZhMYCf0ey20YfZv4GmfwBUcz7s-Kbi5Frd24nCJQpL_3GpNZp4pe9k8C8Eya/exec";
+
+    // Timer variables
+    let timerInterval;
+    let timeLeft = 15 * 60; // 15 minutes in seconds
+
+    // ✅ Full 20 Questions - Professional Practices
+    const questions = [
+      {q: "Who is considered the father of modern computing?", options: ["Charles Babbage", "Alan Turing", "John von Neumann"], answer: "Charles Babbage"},
+      {q: "The Turing Test was designed to measure what?", options: ["Machine Speed", "Artificial Intelligence", "Software Reliability"], answer: "Artificial Intelligence"},
+      {q: "Which of the following is an ethical issue in computing?", options: ["Privacy", "Code Compilation", "Syntax Errors"], answer: "Privacy"},
+      {q: "Software Engineering was first recognized as a discipline in which decade?", options: ["1960s", "1980s", "2000s"], answer: "1960s"},
+      {q: "Which activity ensures software meets user requirements?", options: ["Testing", "Debugging", "Coding"], answer: "Testing"},
+      {q: "Which law is most relevant to intellectual property in computing?", options: ["Copyright Law", "Contract Law", "Environmental Law"], answer: "Copyright Law"},
+      {q: "Which of these is a professional society for computing?", options: ["IEEE", "UNESCO", "WTO"], answer: "IEEE"},
+      {q: "The ACM Code of Ethics is primarily concerned with?", options: ["Programming Languages", "Professional Conduct", "Hardware Maintenance"], answer: "Professional Conduct"},
+      {q: "Which of the following is a key skill in professional competency?", options: ["Communication", "Only Coding", "Ignoring Documentation"], answer: "Communication"},
+      {q: "Information Technology primarily deals with?", options: ["Data Management and Systems", "Chemical Reactions", "Physical Exercises"], answer: "Data Management and Systems"},
+      {q: "Which software development model is most traditional?", options: ["Waterfall", "Agile", "DevOps"], answer: "Waterfall"},
+      {q: "Plagiarism in coding is a violation of?", options: ["Professional Ethics", "Compilation Rules", "Memory Management"], answer: "Professional Ethics"},
+      {q: "Which of these is NOT a professional activity?", options: ["Debugging", "Team Collaboration", "Plagiarism"], answer: "Plagiarism"},
+      {q: "Which of the following is an example of professional misconduct?", options: ["Respecting Deadlines", "Unauthorized Data Access", "Peer Review"], answer: "Unauthorized Data Access"},
+      {q: "Maintaining confidentiality of user data is part of?", options: ["Ethical Responsibility", "Testing Process", "Debugging Techniques"], answer: "Ethical Responsibility"},
+      {q: "Which of these is a social impact of computing?", options: ["Digital Divide", "Code Execution", "Compiler Speed"], answer: "Digital Divide"},
+      {q: "Which practice improves software quality?", options: ["Code Review", "Skipping Tests", "Ignoring Standards"], answer: "Code Review"},
+      {q: "Which of the following is a professional competency in IT?", options: ["Problem Solving", "Guessing", "Copying Work"], answer: "Problem Solving"},
+      {q: "Which global body sets standards for software engineering ethics?", options: ["IEEE/ACM", "NASA", "WHO"], answer: "IEEE/ACM"},
+      {q: "Professionalism in computing requires?", options: ["Integrity", "Cheating", "Plagiarism"], answer: "Integrity"}
+    ];
+
+    function renderQuiz() {
+      const quizDiv = document.getElementById("quiz");
+      quizDiv.innerHTML = "";
+      questions.forEach((q, i) => {
+        let html = `<div class="question">
+                      <p><b>Q${i+1}. ${q.q}</b></p>`;
+        q.options.forEach(opt => {
+          html += `<label><input type="radio" name="q${i}" value="${opt}"> ${opt}</label>`;
+        });
+        html += `</div>`;
+        quizDiv.insertAdjacentHTML("beforeend", html);
+      });
+    }
+
+    function startTimer() {
+      const timerDisplay = document.getElementById("timer");
+      timerInterval = setInterval(() => {
+        let minutes = Math.floor(timeLeft / 60);
+        let seconds = timeLeft % 60;
+        timerDisplay.textContent = `Time Left: ${minutes}:${seconds < 10 ? '0'+seconds : seconds}`;
+        timeLeft--;
+
+        if (timeLeft < 0) {
+          clearInterval(timerInterval);
+          alert("⏰ Time is up! Your quiz will be submitted automatically.");
+          submitQuiz(); // Auto submit
+        }
+      }, 1000);
+    }
+
+    function startQuiz() {
+      const name = document.getElementById("name").value.trim();
+      const roll = document.getElementById("roll").value.trim();
+      const semester = document.getElementById("semester").value.trim();
+
+      if (!name || !roll || !semester) {
+        alert("Please fill all fields!");
+        return;
+      }
+
+      const key = `${roll}_${semester}`;
+      if (localStorage.getItem(key)) {
+        const prev = JSON.parse(localStorage.getItem(key));
+        alert(`You have already attempted this quiz.\nScore: ${prev.score}/${questions.length}`);
+        return;
+      }
+
+      document.getElementById("student-form").style.display = "none";
+      document.getElementById("quizForm").style.display = "block";
+      renderQuiz();
+      startTimer();
+    }
+
+    function submitQuiz(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      clearInterval(timerInterval);
+
+      let score = 0;
+      const answers = [];
+
+      questions.forEach((q, i) => {
+        const chosen = document.querySelector(`input[name="q${i}"]:checked`);
+        if (chosen) {
+          answers.push(chosen.value);
+          if (chosen.value === q.answer) score++;
+        }
+      });
+
+      const name = document.getElementById("name").value.trim();
+      const roll = document.getElementById("roll").value.trim();
+      const semester = document.getElementById("semester").value.trim();
+
+      const key = `${roll}_${semester}`;
+      localStorage.setItem(key, JSON.stringify({ name, roll, semester, score, when: new Date().toISOString() }));
+
+      document.getElementById("quizForm").style.display = "none";
+      const resultDiv = document.getElementById("result");
+      resultDiv.style.display = "block";
+      resultDiv.textContent = `Your Score: ${score} / ${questions.length}`;
+
+      const formData = { name, roll, semester, score, answers };
+      const submitBtn = document.getElementById("submitBtn");
+      if (submitBtn) submitBtn.disabled = true;
+
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData)
+      })
+      .then(r => r.json())
+      .then(res => {
+        console.log("Sheet response:", res);
+        setTimeout(() => {
+          alert("✅ Quiz submitted & saved to sheet!");
+        }, 150);
+      })
+      .catch(err => {
+        console.error("Sheet error:", err);
+        alert("⚠️ Sheet save failed (internet/script issue). Score shown above.");
+      });
+
+      return false;
+    }
+  </script>
+</body>
+</html>
